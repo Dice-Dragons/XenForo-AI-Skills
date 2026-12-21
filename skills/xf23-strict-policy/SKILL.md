@@ -108,6 +108,35 @@ This skill defines the universal "discipline layer" for XenForo 2.3 add-on devel
 
 ---
 
+## Common XenForo 2.3 Runtime Traps
+
+Avoid these recurring XF 2.3 runtime errors:
+
+1. **`Repository::$em` (Property) vs. `Controller::em()` / `Service::em()` (Method)**:
+   - Inside `\XF\Mvc\Entity\Repository`, `$this->em` is a **protected property** (`$this->em->find(...)`, `$this->em->create(...)`) — calling `$this->em()` throws `Call to undefined method ...::em()`.
+   - Inside `AbstractController` and `AbstractService`, `$this->em()` is a method.
+2. **No `$this->db()` in Controllers**:
+   - `AbstractController` has no `db()` method — use `$this->finder(...)` or delegate mass updates/native SQL to a **Service** or **Repository**.
+3. **No `ArrayCollection::keyedBy()`**:
+   - `XF\Mvc\Entity\ArrayCollection` does not provide `keyedBy()`. Build keyed maps explicitly via `foreach` (`$map[(int)$e->user_id] = $e;`), or call `->keys()` when only primary keys are needed.
+4. **`$app->templater()->getStyle()` Is `null` Before Rendering**:
+   - Inside Controllers or Entities before a template renders, `templater()->getStyle()` returns `null`. Always fall back cleanly:
+     ```php
+     $style = $this->app->templater()->getStyle() ?: $this->app->style();
+     $value = $style ? (string)$style->getProperty('myProperty') : '';
+     ```
+5. **LESS `min()` / `max()` / `clamp()` With Mixed Units**:
+   - XenForo's LESS compiler evaluates `min(920px, 100%)` as a LESS function and fails with `incompatible types`. Use standard CSS fallback properties instead:
+     ```less
+     width: 100%;
+     max-width: 920px;
+     ```
+6. **File Uploads via JavaScript (`XF.ajax` + `FormData`)**:
+   - Never use raw `fetch()` without `_xfResponseType=json` and `X-Requested-With: XMLHttpRequest` (XF returns HTML, causing silent `res.json()` failures even after server-side upload succeeds).
+   - Always use native `XF.ajax('POST', url, formData, data => { ... }, { skipDefault: true })` (handles CSRF, multipart boundary, JSON response type, and headers natively), and call `$this->setResponseType('json')` in the Controller when returning JSON params.
+
+---
+
 ## Frontend JavaScript & LESS Best Practices (XenForo 2.3)
 
 1. **STRICT BAN ON INLINE CSS**:
@@ -168,7 +197,15 @@ This skill defines the universal "discipline layer" for XenForo 2.3 add-on devel
      - Standard application flows (Repositories, Services, Jobs, Controllers)
    - Scratch scripts are permitted ONLY for read-only inspection/debugging when no CLI alternative exists.
 
-2. **Scaffolding Priority (`php cmd.php xf-make:*`)**:
+2. **No One-Timer CLI Commands in Public Add-ons**:
+   - `Cli/Command/` inside any public add-on (`src/addons/cv6/<Addon>/Cli/Command/`) is strictly reserved for **permanent, reusable production/admin commands** (such as `Rebuild/*` jobs or generic `Export`/`Import` tools).
+   - **NEVER** create or leave one-off data fixes, content-seeding scripts, setting-specific syncs, or dev-only migrations as CLI commands in a public add-on — they bloat releases and pollute `php cmd.php list`.
+   - **Sanctioned Alternatives**:
+     - Use the add-on's existing generic Export → edit data/JSON → Import workflow (or AdminCP UI) for one-time content/phrase adjustments.
+     - Put real version upgrade migrations in `Setup.php`.
+     - If a reusable local authoring/builder CLI command is genuinely needed, place it exclusively in a private dev add-on (e.g. `cv6/zzzInternal`), never in a public add-on.
+
+3. **Scaffolding Priority (`php cmd.php xf-make:*`)**:
    Always prioritize official XenForo CLI generators and native `_output/` filesystem artifacts over manual class creation or database manipulation:
 
    | Task | Recommended CLI Command / Filesystem Path |
