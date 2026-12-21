@@ -97,7 +97,9 @@ This skill defines the universal "discipline layer" for XenForo 2.3 add-on devel
        - **Key-Value Attributes & Stats**: ALWAYS use definition pairs **`<dl class="pairs pairs--columns">`** or `pairs--justified` instead of two-column tables.
    * **Always Use Native XenForo Template Tags**:
      - **Forms**: ALWAYS use native XenForo form tags (`<xf:form>`, `<xf:textboxrow>`, `<xf:selectrow>`, `<xf:checkboxrow>`, `<xf:submitrow>`).
-     - **Icons & Buttons**: ALWAYS use `<xf:fa icon="..." />` and `<xf:button href="..." icon="...">`.
+     - **Icons & Buttons**: ALWAYS use `<xf:fa icon="..." />` and **ALWAYS create buttons via native `<xf:button>`** (never raw `<button class="button ...">`; the only exception is a `<label class="button ...">` wrapping an `<input type="file">`, styled with `display: inline-flex; align-items: center; gap: 0.45em;`).
+       - On `<xf:button>`, use **`icon="..."`** ONLY for XenForo's built-in button icon keys (`add`, `edit`, `delete`, `save`, `search`, `import`, etc.).
+       - For FontAwesome 5.x classes (`fa-arrow-left`, `fas fa-images`) or `cv6/Core` Icon Provider properties, ALWAYS use **`fa="..."`** (never `icon="..."`), otherwise icon rendering/spacing breaks.
    * PHP code prepares clean data structures/arrays and renders XenForo templates (`$templater->renderTemplate('admin:template_name', $viewParams)`).
 
 4. **FontAwesome Icon Validation & Constants**:
